@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>슬롯머신</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#000;--fg:#fff;--y:#ffe600;--r:#ff2a2a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Courier New",monospace;font-weight:bold;display:flex;align-items:center;justify-content:center}
+#box{width:min(92vw,360px);border:4px solid var(--fg);padding:18px 14px;text-align:center;position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;font-size:16px;margin-bottom:14px}
+.reels{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.reel{width:30%;aspect-ratio:3/4;border:4px solid var(--fg);font-size:64px;display:flex;align-items:center;justify-content:center;line-height:1}
+#msg{min-height:44px;font-size:16px;margin:12px 0;line-height:1.4}
+.btns{display:flex;gap:8px}
+button{flex:1;font:inherit;font-size:17px;background:var(--bg);color:var(--fg);border:4px solid var(--fg);padding:12px 0;border-radius:0}
+button:active:not(:disabled),button:focus-visible{color:var(--y);border-color:var(--y)}
+button:disabled{opacity:.4}
+#spin{width:100%;margin-top:8px}
+.pay{font-size:12px;opacity:.7;margin-top:12px;line-height:1.5}
+.shake{animation:sh .08s infinite}
+@keyframes sh{0%{transform:translate(3px,2px)}50%{transform:translate(-3px,-2px)}100%{transform:translate(2px,-3px)}}
+.flash{animation:fl .2s steps(1) infinite}
+@keyframes fl{0%{background:var(--y);color:#000}50%{background:#000}}
+.coin{position:absolute;top:-20px;width:10px;height:10px;background:var(--y);animation:fall 1.4s linear forwards}
+@keyframes fall{to{transform:translateY(520px)}}
+#dice{min-height:44px;margin-top:6px}
+#charms{min-height:18px;font-size:13px;color:var(--y)}
+#mult{min-height:30px;font-size:22px;color:var(--y);line-height:30px}
+#mult.pop{animation:pop .25s}
+@keyframes pop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+.ct{display:inline-block;padding:0 2px;margin:0 1px}
+.ct.spin{animation:fc .15s steps(1) infinite}
+.ct.hit{background:var(--c);color:#000}
+.ct.miss{opacity:.3}
+.reel{flex-direction:column}
+.cell{flex:1;width:100%;display:flex;align-items:center;justify-content:center}
+.reel.v2{font-size:34px}
+.reel.v2 .cell+.cell{border-top:2px solid #444}
+.reel.g4{width:22%;aspect-ratio:auto;font-size:26px}
+.reel.g4 .cell{min-height:34px}
+.reel.g4 .cell+.cell{border-top:2px solid #444}
+.cell.hit{box-shadow:inset 0 0 0 3px var(--y);animation:fl .25s steps(1) 6}
+#shop{overflow:auto}
+.die{display:inline-block;width:34px;height:34px;line-height:34px;border:3px solid #fff;margin:3px;font-size:18px}
+.die.six{background:var(--y);color:#000;border-color:var(--y);animation:fl .2s steps(1) infinite}
+#shop{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:18px 14px;text-align:center;z-index:5}
+#shop[hidden],#over[hidden],#betbox[hidden]{display:none}
+#betbox{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:18px 14px;text-align:center;z-index:5}
+#betbox h2{margin:0;font-size:20px}
+#betbox p{margin:0;min-height:20px;font-size:14px;color:var(--r)}
+#betin{font:inherit;font-size:22px;text-align:center;background:#000;color:#fff;border:4px solid #fff;padding:10px;border-radius:0;width:100%;box-sizing:border-box}
+#betin:focus{outline:none;border-color:var(--y)}
+#over{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:18px 14px;text-align:center;z-index:6}
+#over h2{margin:0;font-size:32px}
+#over p{margin:0}
+#fix{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:18px 14px;text-align:center;z-index:6}
+#fix[hidden]{display:none}
+#cx{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:18px 14px;z-index:9}
+#cx[hidden]{display:none}
+#cxin{font:inherit;font-size:22px;text-align:center;background:#000;color:#fff;border:4px solid #fff;padding:10px;border-radius:0;width:100%;box-sizing:border-box}
+#mute{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#fix h2{margin:0;font-size:32px}
+#fix p{margin:0;line-height:1.5}
+.broken{animation:sh .06s infinite,flr .3s steps(1) infinite}
+@keyframes flr{0%{background:#500}50%{background:#000}}
+#shop p{margin:0;font-size:14px;line-height:1.5}
+#shop{gap:8px;justify-content:safe center}
+.die{border-color:var(--c,#fff);color:var(--c,#fff)}
+.die.six{background:var(--c);color:#000;border-color:var(--c);animation:fc .2s steps(1) infinite}
+@keyframes fc{0%{background:var(--c);color:#000}50%{background:#000;color:var(--c)}}
+#shop h2{margin:0;font-size:20px}
+</style>
+</head>
+<body>
+<div id="box">
+  <div class="top"><span>코인 <span id="coin">100</span></span><span>베팅 <span id="bet">10</span></span><button id="mute" style="flex:none;padding:0 8px;border-width:2px;font-size:13px">소리 ON</button></div>
+  <div class="reels" id="reels"></div>
+  <div id="dice"></div><div id="charms"></div><div id="mult"></div><div id="msg"></div>
+  <div class="btns"><button id="down">- 베팅</button><button id="up">+ 베팅</button><button id="typebet">직접입력</button></div>
+  <button id="spin">돌리기</button><button id="shopbtn" style="width:100%;margin-top:8px">상점</button>
+  <div id="betbox" hidden><h2>베팅 입력</h2><input id="betin" type="number" inputmode="numeric" min="10"><p id="beterr"></p><button id="betok" style="width:100%">확인</button><button id="betcancel" style="width:100%">취소</button></div>
+  <div id="cx" hidden><input id="cxin" type="number" inputmode="numeric"><button id="cxok" style="width:100%">확인</button><button id="cxno" style="width:100%">취소</button></div>
+  <div id="fix" hidden><h2 style="color:var(--r)">고장!</h2><p id="fixmsg"></p><button id="fixbtn" style="width:100%">수리하기</button></div>
+  <div id="over" hidden><h2 style="color:var(--r)">GAME OVER</h2><p>* 파산했다...</p><button id="again" style="width:100%">다시 시작</button></div>
+  <div id="shop" hidden><h2>상점</h2><p>코인 <span id="sh-coin"></span> · 주사위 <span id="sh-own"></span></p><p id="sh-desc"></p><div id="buys"></div><button id="close" style="width:100%">닫기</button></div>
+  <div class="pay">3개 일치 = 잭팟 (♥×5 ♦×8 ♣×12 ★×25 7×50)<br>2개 일치 = 베팅금 돌려받고 +1배</div>
+</div>
+<script>
+const S=[{c:"♥",k:"#ff2a2a",p:5},{c:"♦",k:"#2ad4ff",p:8},{c:"♣",k:"#3dff6a",p:12},{c:"★",k:"#ffe600",p:25},{c:"7",k:"#ffffff",p:50}];
+let coin=100,bet=10,busy=false,muted=false,ac=null,ver=1,maxVer=1;
+const $=id=>document.getElementById(id);
+function beep(f,d,t="square",v=.06,at=0){
+  if(muted)return;ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+at;
+  o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);
+  o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+d);
+}
+const arp=(n,gap,t)=>n.forEach((f,i)=>beep(f,.15,"square",.06,i*gap));
+const cfg=()=>ver>=3?{N:4,R:4}:ver===2?{N:3,R:3}:{N:3,R:1};
+function build(){
+  const {N,R}=cfg();
+  $("reels").innerHTML=Array.from({length:N},(_,i)=>'<div class="reel'+(ver>=3?' g4':ver===2?' v2':'')+'" id="r'+i+'">'+Array(R).fill('<div class="cell"></div>').join('')+'</div>').join('');
+}
+function putCol(i,arr){const cells=$("r"+i).children;arr.forEach((s,k)=>{cells[k].textContent=s.c;cells[k].style.color=s.k})}
+function fill(){const {N,R}=cfg();for(let i=0;i<N;i++)putCol(i,Array.from({length:R},(_,k)=>S[(i+2*k)%5]))}
+const rnd=()=>S[Math.floor(Math.random()*S.length)];
+const fmt=n=>Math.round(n).toLocaleString("ko-KR");
+function show(){$("coin").textContent=fmt(coin);$("bet").textContent=bet}
+const cx={fired:false,tm:null};
+(()=>{
+  const b=$("mute");
+  b.addEventListener("pointerdown",()=>{cx.fired=false;clearTimeout(cx.tm);cx.tm=setTimeout(()=>{cx.fired=true;$("cxin").value="";$("cx").hidden=false;$("cxin").focus()},5000)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(cx.tm)));
+  b.addEventListener("contextmenu",e=>e.preventDefault());
+})();
+$("cxok").onclick=()=>{const n=Math.floor(Number($("cxin").value));if(n>0){coin+=n;show()}$("cx").hidden=true};
+$("cxno").onclick=()=>{$("cx").hidden=true};
+$("mute").onclick=()=>{if(cx.fired){cx.fired=false;return}muted=!muted;$("mute").textContent=muted?"소리 OFF":"소리 ON"};
+$("up").onclick=()=>{if(!busy&&bet<coin){bet=Math.min(coin,bet+10);show();beep(600,.05)}};
+$("down").onclick=()=>{if(!busy&&bet>10){bet=Math.max(10,bet-10);show();beep(400,.05)}};
+$("spin").onclick=()=>{
+  if(busy)return;
+  if(coin<bet){$("msg").textContent="* 코인이 부족하다.";return}
+  busy=true;$("spin").disabled=true;$("shopbtn").disabled=true;coin-=bet;show();$("msg").textContent="* ...";$("mult").textContent="";drawCharms();
+  document.querySelectorAll(".cell.hit").forEach(e=>e.classList.remove("hit"));
+  const broken=Math.random()<.05;
+  const {N,R}=cfg();
+  const rc=()=>Array.from({length:R},()=>rnd());
+  const res=Array.from({length:N},rc);
+  if(ver===1){const a=res.map(c=>c[0]);if(a[0]!==a[1]&&a[1]!==a[2]&&a[0]!==a[2]&&Math.random()<.17){const x=Math.floor(Math.random()*3),y=(x+1+Math.floor(Math.random()*2))%3;res[y]=[a[x]]}}
+  const stop=Array.from({length:N},(_,i)=>12+8*i);let t=0;
+  const iv=setInterval(()=>{
+    for(let i=0;i<N;i++){
+      if(t<stop[i]){putCol(i,rc());if(t%2==0)beep(220+i*40,.03,"square",.03)}
+      else if(t===stop[i]){putCol(i,res[i]);beep(520+i*140,.12)}
+    }
+    if(broken&&t>=9){clearInterval(iv);machineBreak();return}
+    if(++t>stop[N-1]){clearInterval(iv);end(res)}
+  },90);
+};
+function machineBreak(){
+  coin+=bet;show();
+  $("msg").textContent="* 슬롯 기계가 고장 났다!";
+  const b=$("box");b.classList.add("broken");
+  burst("#ff9a2a",24);burst("#aaaaaa",12);
+  for(let i=0;i<10;i++)beep(100+Math.random()*600,.05,"sawtooth",.06,i*.06);
+  beep(80,.6,"sawtooth",.07,.7);
+  const {N}=cfg();
+  const gl="#%@?&$";
+  let g=0;
+  const iv=setInterval(()=>{
+    for(let i=0;i<N;i++)for(const c of $("r"+i).children){c.textContent=gl[Math.floor(Math.random()*gl.length)];c.style.color="#ff2a2a"}
+    if(++g>12){
+      clearInterval(iv);
+      for(let i=0;i<N;i++)for(const c of $("r"+i).children)c.textContent="✕";
+      b.classList.remove("broken");
+      const cost=Math.max(1,Math.floor(coin*.2));
+      $("fixmsg").innerHTML="* 수리비는 가진 코인의 20%<br>"+fmt(cost)+" 코인이다.";
+      $("fixbtn").textContent="수리하기 (-"+fmt(cost)+")";
+      $("fix").hidden=false;
+    }
+  },90);
+}
+$("fixbtn").onclick=()=>{
+  const cost=Math.max(1,Math.floor(coin*.2));
+  coin-=cost;
+  $("fix").hidden=true;
+  build();fill();
+  arp([440,554,659],.08);
+  $("msg").textContent="* 수리했다. -"+fmt(cost);
+  if(bet>coin)bet=Math.max(10,Math.floor(coin/10)*10);
+  show();
+  if(coin<10){gameOver();return}
+  busy=false;$("spin").disabled=false;$("shopbtn").disabled=false;
+};
+const CAP=Infinity;
+const LN1=[{cells:[[0,0],[1,0],[2,0]],mid:true}];
+const LN2=[];
+for(let k=0;k<3;k++){LN2.push({cells:[[0,k],[1,k],[2,k]],mid:k===1});LN2.push({cells:[[k,0],[k,1],[k,2]]})}
+LN2.push({cells:[[0,0],[1,1],[2,2]]});LN2.push({cells:[[0,2],[1,1],[2,0]]});
+const LN3=[];
+for(let k=0;k<4;k++){LN3.push({cells:[0,1,2,3].map(c=>[c,k])});LN3.push({cells:[0,1,2,3].map(r=>[k,r])})}
+LN3.push({cells:[0,1,2,3].map(i=>[i,i])});LN3.push({cells:[0,1,2,3].map(i=>[i,3-i])});
+const BORDER=[];for(let c=0;c<4;c++)for(let r=0;r<4;r++)if(c===0||c===3||r===0||r===3)BORDER.push([c,r]);
+const SHAPES=[[[[0,0],[3,0],[0,3],[3,3]],10,"모서리"],[[[1,1],[2,1],[1,2],[2,2]],15,"가운데"],[BORDER,100,"테두리"]];
+function evalBoard(cols){
+  const lines=ver>=3?LN3:ver===2?LN2:LN1;
+  const g=([c,r])=>cols[c][r];
+  let mult=0,small=0,pairWin=0,jp=0,pair=false;const parts=[];
+  const ps=[],labels=[],hits=new Set();
+  const mark=cells=>cells.forEach(([c,r])=>hits.add(c+","+r));
+  lines.forEach(L=>{
+    const a=L.cells.map(g);
+    if(ver<=2){
+      if(a[0]===a[1]&&a[1]===a[2]){mult+=a[0].p;parts.push(a[0].p);ps.push(a[0].p);jp++;mark(L.cells)}
+      else if(L.mid&&(a[0]===a[1]||a[1]===a[2]||a[0]===a[2])){pairWin+=bet*2;parts.push(2);pair=true}
+    }else{
+      if(a.every(x=>x===a[0])){const f=a[0].p*15;mult+=f;parts.push(f);ps.push(f);jp++;mark(L.cells)}
+      else if(a[0]===a[1]&&a[1]===a[2]){small++;parts.push(3);mark(L.cells.slice(0,3))}
+      else if(a[1]===a[2]&&a[2]===a[3]){small++;parts.push(3);mark(L.cells.slice(1))}
+    }
+  });
+  if(ver>=3)SHAPES.forEach(([cells,f,name])=>{
+    const a=cells.map(g);
+    if(a.every(x=>x===a[0])){mult+=f;parts.push(f);ps.push(f);jp++;labels.push(name+" ×"+f);mark(cells)}
+  });
+  if(ver>=4){
+    const cnt=new Map();cols.flat().forEach(x=>cnt.set(x,(cnt.get(x)||0)+1));
+    cnt.forEach((n,sy)=>{if(n>=6){const f=sy.p*(n-5);mult+=f;parts.push(f);ps.push(f);jp++;labels.push("스캐터 "+sy.c+"×"+n);cols.forEach((col,c)=>col.forEach((x,r)=>{if(x===sy)hits.add(c+","+r)}))}});
+  }
+  const win=(jp?bet*Math.min(mult,CAP):0)+small*bet*3+pairWin;
+  return {win,mult,jp,small,pair,hits,ps,labels,parts};
+}
+function settle(cols,st,done){
+  st.flat=cols.flat();
+  let k=0;
+  const cellOf=id=>{const [c,r]=id.split(",").map(Number);return $("r"+c).children[r]};
+  const step=()=>{
+    const e=evalBoard(cols);
+    e.hits.forEach(id=>cellOf(id).classList.add("hit"));
+    const before=st.M;
+    countUp(e.parts,st,k?"연쇄 "+(k+1):"슬롯",k+1,()=>{
+      const gained=st.M-before,w=bet*gained;
+      if(e.jp)st.jp=true;
+      if(e.pair)st.pair=true;
+      const info=[];
+      if(e.ps.length>1)info.push(e.ps.join("+")+" = ×"+e.mult);
+      e.labels.forEach(l=>info.push(l));
+      const note=info.length?" ("+info.join(", ")+")":"";
+      if(k===0){
+        if(e.jp)jackpot(fmt(w),note);
+        else if(gained){$("msg").textContent=(ver>=3?"* 작은 당첨! +":"* 두 개가 맞았다. +")+fmt(w);arp([523,659,784],.1)}
+        else{$("msg").textContent="* 꽝이다. 하지만 포기하지 마라.";beep(150,.3,"sawtooth",.05)}
+      }else{
+        $("msg").textContent="* 연쇄 "+(k+1)+"! +"+fmt(w);
+        arp([660,880,1175,1568],.06);burst("#ffe600",12);
+      }
+      st.slotMsg=$("msg").innerHTML;
+      if(ver>=5&&gained>0&&e.hits.size&&k<7){
+        setTimeout(()=>{
+          e.hits.forEach(id=>{cellOf(id).textContent=""});
+          setTimeout(()=>{
+            cols.forEach((col,c)=>{
+              const keep=col.filter((x,r)=>!e.hits.has(c+","+r));
+              cols[c]=Array.from({length:col.length-keep.length},()=>rnd()).concat(keep);
+              putCol(c,cols[c]);
+            });
+            document.querySelectorAll(".cell.hit").forEach(x=>x.classList.remove("hit"));
+            beep(400,.08);
+            k++;step();
+          },400);
+        },k===0&&e.jp?1500:800);
+      }else setTimeout(done,k===0?(e.jp?1800:400):700);
+    });
+  };
+  step();
+}
+function charmStage(st,cb){
+  const syms=st.slotWin?C.filter(c=>c.sym&&charm[c.id]&&st.flat.some(x=>x.c===c.sym)):[];
+  chain(syms.map(c=>c.id),res=>{
+    const cparts=[];
+    syms.forEach(c=>{if(res[c.id]){const n=st.flat.filter(x=>x.c===c.sym).length;cparts.push(n*2);st.notes.push(c.name+" +"+n*2)}});
+    countUp(cparts,st,"부적",1,()=>{
+      if(st.M===0&&charm.refund)charmRoll("refund",ok=>{if(ok){st.refund=Math.round(bet*.3);st.notes.push("환급 부적 +"+fmt(st.refund))}cb()});
+      else cb();
+    });
+  });
+}
+function finishSpin(st){
+  const win=bet*st.M,refund=st.refund||0;
+  coin+=win+refund;
+  let extra="";
+  if(st.M>0)extra="<br>* 합계 ×"+st.M+" = +"+fmt(win)+(st.notes.length?" ("+st.notes.join(", ")+")":"");
+  else if(refund)extra="<br>* "+st.notes.join(", ");
+  if(st.diceLost)extra+="<br>* 당첨이 없어 주사위가 사라졌다.";
+  $("msg").innerHTML=(st.slotMsg||"")+extra;
+  if(bet>coin)bet=Math.max(10,Math.floor(coin/10)*10);
+  show();
+  decay();
+  if(coin<10){gameOver();return}
+  busy=false;$("spin").disabled=false;$("shopbtn").disabled=false;
+}
+function end(cols){
+  const st={M:0,jp:false,pair:false,slotWin:false,flat:[],notes:[],refund:0,slotMsg:"",diceLost:false};
+  settle(cols,st,()=>{
+    st.slotWin=st.M>0;
+    charmStage(st,()=>diceStage(st,()=>finishSpin(st)));
+  });
+}
+function jackpot(w,note){
+  const b=$("box");
+  $("msg").textContent="* 잭팟!!! +"+w+(note||"");
+  arp([523,659,784,1047,784,1047,1319,1568],.1);
+  b.classList.add("shake","flash");
+  for(let i=0;i<30;i++){const c=document.createElement("div");c.className="coin";c.style.left=Math.random()*100+"%";c.style.animationDelay=Math.random()*.8+"s";b.appendChild(c);setTimeout(()=>c.remove(),2400)}
+  setTimeout(()=>b.classList.remove("shake","flash"),1600);
+}
+let dice=[];let MAXD=6;
+const C=[
+ {id:"refund",name:"환급 부적",short:"환급",p:80,k:"#ffe600"},
+ {id:"max",name:"MAX 부적",short:"MAX",p:150,k:"#ffe600"},
+ {id:"heart",name:"하트 부적",sym:"♥",p:120,k:"#ff2a2a"},
+ {id:"diamond",name:"다이아 부적",sym:"♦",p:120,k:"#2ad4ff"},
+ {id:"clover",name:"클로버 부적",sym:"♣",p:120,k:"#3dff6a"},
+ {id:"star",name:"별 부적",sym:"★",p:120,k:"#ffe600"},
+ {id:"seven",name:"7 부적",sym:"7",p:120,k:"#ffffff"},
+ {id:"dice",name:"주사위 부적",short:"주사위",p:200,k:"#ff55ff"}
+];
+let MAXL=10;
+let charm={};C.forEach(c=>charm[c.id]=0);
+const prob=id=>{const l=charm[id];return l?(id==="dice"?5+2.5*(l-1):10+2*(l-1)):0};
+const roll=id=>Math.random()*100<prob(id);
+function drawCharms(){$("charms").innerHTML=C.filter(c=>charm[c.id]).map(c=>'<span class="ct" id="ct-'+c.id+'" style="--c:'+c.k+';color:'+c.k+'">['+(c.sym||c.short)+' '+prob(c.id)+'%]</span>').join(' ')}
+const T=[{n:3,k:"#ffffff",p:40},{n:6,k:"#3dff6a",p:100},{n:10,k:"#2ad4ff",p:300},{n:20,k:"#ff55ff",p:1000}];
+const col=n=>T.find(t=>t.n===n).k;
+$("typebet").onclick=()=>{if(busy)return;$("betin").value=bet;$("beterr").textContent="";$("betbox").hidden=false;$("betin").focus();$("betin").select();beep(500,.06)};
+const setBet=()=>{const n=parseInt($("betin").value,10);if(!(n>=10)){$("beterr").textContent="* 10 이상 입력해라.";return}if(n>coin){$("beterr").textContent="* 가진 코인("+coin+")보다 많다.";return}bet=n;show();$("betbox").hidden=true;beep(700,.06)};
+$("betok").onclick=setBet;
+$("betcancel").onclick=()=>{$("betbox").hidden=true};
+$("betin").onkeydown=e=>{if(e.key==="Enter")setBet()};
+function gameOver(){
+  try{localStorage.removeItem(SAVEKEY)}catch(e){}
+  $("shop").hidden=true;$("over").hidden=false;
+  [392,330,262,196].forEach((f,i)=>beep(f,.4,"sawtooth",.06,i*.35));
+}
+$("again").onclick=()=>{
+  ver=1;maxVer=1;MAXD=6;MAXL=10;coin=100;bet=10;dice=[];C.forEach(c=>charm[c.id]=0);drawCharms();busy=false;
+  $("over").hidden=true;$("msg").textContent="";drawDice(null,0);
+  build();fill();show();
+  $("spin").disabled=false;$("shopbtn").disabled=false;beep(660,.1);
+};
+const price=t=>Math.round(t.p*Math.pow(1.5,dice.length));
+function drawDice(v,n,m){$("dice").innerHTML=dice.map((d,i)=>'<span class="die'+(n&&i<n&&m&&m[i]?' six':'')+'" style="--c:'+col(d)+'">'+(v&&v[i]!=null?v[i]:'?')+'</span>').join('')}
+function maxEffect(k){
+  arp([784,988,1175,1568,1975],.07);
+  const b=$("box");b.classList.add("shake");
+  for(let i=0;i<24;i++){const c=document.createElement("div");c.className="coin";c.style.left=Math.random()*100+"%";c.style.animationDelay=Math.random()*.4+"s";c.style.background=k;b.appendChild(c);setTimeout(()=>c.remove(),2000)}
+  setTimeout(()=>b.classList.remove("shake"),600);
+}
+function decay(){
+  const lost=[];
+  C.forEach(c=>{if(charm[c.id]>0&&Math.random()<.05){charm[c.id]--;lost.push(c.name+(charm[c.id]?" Lv"+charm[c.id]:" 소멸"))}});
+  if(lost.length){drawCharms();$("msg").innerHTML=$("msg").innerHTML+"<br>* 부적이 약해졌다: "+lost.join(", ");[300,220,160].forEach((f,i)=>beep(f,.2,"sawtooth",.05,i*.15))}
+}
+function showTotal(M,tag){
+  const e=$("mult");
+  e.innerHTML="×"+M+(tag?' <span style="font-size:13px;opacity:.8">'+tag+'</span>':'');
+  e.classList.remove("pop");void e.offsetWidth;e.classList.add("pop");
+}
+function countUp(parts,st,label,mul,cb){
+  if(!parts.length){cb();return}
+  let i=0;const dt=parts.length>8?110:240;
+  const go=()=>{
+    if(i>=parts.length){setTimeout(cb,300);return}
+    const add=parts[i++]*mul;
+    st.M+=add;
+    showTotal(st.M,"+"+add+" "+label);
+    beep(380+Math.min(i,12)*55,.07);
+    setTimeout(go,dt);
+  };
+  go();
+}
+function burst(k,n){
+  const b=$("box");
+  for(let i=0;i<n;i++){const c=document.createElement("div");c.className="coin";c.style.left=Math.random()*100+"%";c.style.animationDelay=Math.random()*.4+"s";c.style.background=k;b.appendChild(c);setTimeout(()=>c.remove(),2000)}
+}
+function charmRoll(id,cb,ticks){
+  const el=document.getElementById("ct-"+id),c=C.find(x=>x.id===id);
+  if(!el){cb(false);return}
+  const n=ticks||7;let t=0;
+  el.classList.remove("hit","miss");el.classList.add("spin");
+  const iv=setInterval(()=>{
+    beep(400+(t%3)*120,.03,"square",.03);
+    if(++t>=n){
+      clearInterval(iv);
+      el.classList.remove("spin");
+      const ok=roll(id);
+      if(ok){el.classList.add("hit");arp([784,988,1319],.07);burst(c.k,16)}
+      else{el.classList.add("miss");beep(180,.15,"sawtooth",.04)}
+      setTimeout(()=>cb(ok),ok?700:250);
+    }
+  },n>5?100:80);
+}
+function chain(ids,done){
+  const res={};let i=0;
+  const go=()=>{if(i>=ids.length){done(res);return}const id=ids[i++];charmRoll(id,ok=>{res[id]=ok;go()})};
+  go();
+}
+function diceStage(st,cb){
+  if(!dice.length){cb();return}
+  if(!st.slotWin){st.diceLost=true;dice=[];drawDice(null,0);cb();return}
+  const v=[],m=[];
+  let i=0,maxes=0,dbl=0;
+  const blanks=()=>Array(dice.length-v.length).fill(null);
+  const next=()=>{
+    if(i>=dice.length){
+      const fin=bonus=>{
+        if(bonus){st.M*=2;showTotal(st.M,"MAX 부적 ×2");st.notes.push("MAX 부적 ×2")}
+        if(dbl)st.notes.push("주사위 부적 "+dbl+"회");
+        arp([440,554],.08);
+        setTimeout(()=>{dice=[];drawDice(null,0);cb()},maxes?800:300);
+      };
+      if(maxes&&charm.max)charmRoll("max",fin);else fin(false);
+      return;
+    }
+    const sides=dice[i];
+    let t=0,x=1;
+    const iv=setInterval(()=>{
+      x=1+Math.floor(Math.random()*sides);
+      drawDice(v.concat([x],blanks().slice(1)),v.length,m);
+      beep(300+Math.random()*200,.03,"square",.03);
+      if(++t>=8){
+        clearInterval(iv);
+        const fin=dd=>{
+          const val=dd?x*2:x,mx=x===sides;
+          v.push(val);m.push(mx);if(dd)dbl++;
+          st.M+=val;showTotal(st.M,"+"+val+" 주사위");
+          drawDice(v.concat(blanks()),v.length,m);
+          beep(500+x/sides*600,.1);
+          if(mx){maxes++;maxEffect(col(sides))}
+          i++;
+          setTimeout(next,mx?700:350);
+        };
+        if(charm.dice)charmRoll("dice",fin,4);else fin(false);
+      }
+    },70);
+  };
+  next();
+}
+let shopView="main";
+function shop(v){
+  if(v)shopView=v;
+  $("sh-coin").textContent=coin;$("sh-own").textContent=dice.length+" / "+MAXD;
+  const box=$("buys");box.innerHTML="";
+  const mk=(label,color,fn,dis)=>{const b=document.createElement("button");b.style.cssText="width:100%;margin:0 0 8px;padding:9px 0;font-size:15px;color:"+color+";border-color:"+color;b.textContent=label;b.disabled=!!dis;b.onclick=fn;box.appendChild(b)};
+  if(shopView==="main"){
+    $("sh-desc").innerHTML="슬롯 배수에 주사위 눈의 합이 더해져요.<br>(슬롯 ×2 + 주사위 3 = ×5)<br>주사위는 1회용, 당첨이 없어도 사라져요.<br>사고 나서 코인이 10 미만이면 못 사요.";
+    mk("주사위 사기","#ffffff",()=>{shop("dice");beep(500,.05)});
+    mk("부적 사기","#ffe600",()=>{shop("charm");beep(500,.05)});
+    mk("슬롯 사기","#2ad4ff",()=>{shop("slot");beep(500,.05)});
+    mk("확장 사기","#ff55ff",()=>{shop("ext");beep(500,.05)});
+  }else if(shopView==="ext"){
+    $("sh-desc").innerHTML="후반용 확장<br>주사위 최대 "+MAXD+"개 · 부적 최대 Lv"+MAXL;
+    const bagP=[20000,500000],limP=[50000,1500000],bi=(MAXD-6)/2,li=(MAXL-10)/5;
+    mk(bi>=2?"주사위 가방 (최대)":"주사위 가방 "+MAXD+"→"+(MAXD+2)+"개  -"+fmt(bagP[bi]),"#ffffff",()=>{coin-=bagP[bi];MAXD+=2;show();shop();arp([660,880,1175],.07)},bi>=2||coin-bagP[bi]<10);
+    mk(li>=2?"부적 한계 해방 (최대)":"부적 한계 Lv"+MAXL+"→Lv"+(MAXL+5)+"  -"+fmt(limP[li]),"#ffe600",()=>{coin-=limP[li];MAXL+=5;show();shop();arp([660,880,1175],.07)},li>=2||coin-limP[li]<10);
+    mk("뒤로","#ffffff",()=>shop("main"));
+  }else if(shopView==="slot"){
+    const VP={2:5000,3:100000,4:2000000,5:50000000};
+    const DS={2:"v2: 3×3, 가로·세로·대각선 8줄 잭팟 (여러 줄은 합)",3:"v3: 4×4, 4칸 일치=잭팟(배당×15), 3칸 연속=작은 당첨(베팅×3), 모서리 ×10 · 가운데 2×2 ×15 · 테두리 ×100",4:"v4: 같은 그림이 어디든 6개 이상이면 스캐터 (배당×(개수-5))",5:"v5: 터진 칸이 사라지고 새 그림이 떨어져 연쇄, 연쇄마다 배수 +1 (최대 8회)"};
+    const nx=maxVer+1;
+    $("sh-desc").innerHTML="사용 중: 슬롯 v"+ver+"<br>"+(maxVer<5?"다음 → "+DS[nx]:"모든 버전을 가지고 있어요");
+    for(let q=1;q<=maxVer;q++)mk("v"+q+(q===ver?" (사용 중)":" 사용하기"),q===ver?"#ffe600":"#ffffff",()=>{ver=q;build();fill();shop();beep(500,.05)},q===ver);
+    if(maxVer<5)mk("슬롯 v"+nx+" 사기  -"+fmt(VP[nx]),"#2ad4ff",()=>{coin-=VP[nx];maxVer=nx;ver=nx;build();fill();show();shop();arp([660,880,1175],.07)},coin-VP[nx]<10);
+    mk("뒤로","#ffffff",()=>shop("main"));
+  }else if(shopView==="dice"){
+    $("sh-desc").innerHTML="가장 큰 눈이 나오면 특별 연출!<br>가진 주사위가 많을수록 값이 1.5배씩 올라요.";
+    T.forEach(t=>{
+      const pr=price(t),full=dice.length>=MAXD;
+      mk(full?"더 살 수 없음":"1~"+t.n+" 주사위  -"+fmt(pr),t.k,()=>{coin-=pr;dice.push(t.n);show();drawDice(null,0);shop();arp([660,880],.07)},full||coin-pr<10);
+    });
+    mk("뒤로","#ffffff",()=>shop("main"));
+  }else{
+    $("sh-desc").innerHTML="발동 확률 10%, 매 판 5%로 레벨 -1<br>살 때마다 +2%p (최대 Lv"+MAXL+")<br>환급: 꽝이면 베팅금 30%<br>MAX: 최대 눈이면 전체 배수 ×2<br>♥♦♣★7: 당첨일 때 그 모양 개수×2를 배수에 더함<br>주사위: 눈마다 5%(+2.5%p)로 ×2";
+    C.forEach(c=>{
+      const l=charm[c.id],pr=Math.round(c.p*Math.pow(1.6,l)/10)*10,full=l>=MAXL;
+      mk(full?c.name+" (최대 Lv"+MAXL+")":c.name+(l?" Lv"+l+" "+prob(c.id)+"%":"")+"  -"+fmt(pr),c.k,()=>{coin-=pr;charm[c.id]++;show();drawCharms();shop();arp([880,1175],.07)},full||coin-pr<10);
+    });
+    mk("뒤로","#ffffff",()=>shop("main"));
+  }
+}
+$("shopbtn").onclick=()=>{if(busy)return;$("shop").hidden=false;shop("main");beep(500,.06)};
+$("close").onclick=()=>{$("shop").hidden=true};
+const SAVEKEY="slot-save-v1";
+function saveGame(){
+  try{
+    if(busy||!$("fix").hidden||!$("over").hidden)return;
+    localStorage.setItem(SAVEKEY,JSON.stringify({coin,bet,dice,charm,ver,maxVer,MAXD,MAXL}));
+  }catch(e){}
+}
+function loadGame(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVEKEY)||"null");
+    if(!d||!(d.coin>=0))return;
+    coin=d.coin;bet=d.bet||10;dice=d.dice||[];
+    Object.keys(charm).forEach(k=>charm[k]=(d.charm&&d.charm[k])||0);
+    ver=d.ver||1;maxVer=d.maxVer||1;MAXD=d.MAXD||6;MAXL=d.MAXL||10;
+  }catch(e){}
+}
+loadGame();
+build();fill();show();drawDice(null,0);drawCharms();
+setInterval(saveGame,2000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame()});
+window.addEventListener("pagehide",saveGame);
+</script>
+</body>
+</html>
